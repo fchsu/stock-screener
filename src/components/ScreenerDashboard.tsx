@@ -1,12 +1,16 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import DateNav from '@/components/DateNav'
 import StockList from '@/components/StockList'
+import StockSearchBar from '@/components/StockSearchBar'
 import AuthHeaderControl from '@/components/AuthHeaderControl'
 import { useAuth } from '@/services/auth'
-import type { ScreeningResult } from '@/lib/types'
+import { useMarketSymbols } from '@/services/queries'
+import { useWatchlists } from '@/services/watchlist-queries'
+import { mergeSymbolPools, toStockAssetFromSearch } from '@/lib/symbol-search'
+import type { ScreeningResult, SearchableSymbol, StockAsset } from '@/lib/types'
 import { getTaiwanDate } from '@/lib/utils'
 
 interface ScreenerDashboardProps {
@@ -19,8 +23,11 @@ export default function ScreenerDashboard({
   initialMultiData,
 }: ScreenerDashboardProps) {
   const [offset, setOffset] = useState(initialOffset)
+  const [searchedStock, setSearchedStock] = useState<StockAsset | null>(null)
   const queryClient = useQueryClient()
   const { user, isLoading: isAuthLoading, signIn, signOut } = useAuth()
+  const { data: marketSymbols = [] } = useMarketSymbols()
+  const { data: watchlists = [] } = useWatchlists(user?.id)
 
   // 將伺服器預取的 5 天資料注入 React Query 快取，達成 0 延遲切換
   useEffect(() => {
@@ -39,6 +46,7 @@ export default function ScreenerDashboard({
       const params = new URLSearchParams(window.location.search)
       const newOffset = Number(params.get('offset')) || 0
       setOffset(newOffset)
+      setSearchedStock(null)
     }
 
     window.addEventListener('popstate', handlePopState)
@@ -47,15 +55,41 @@ export default function ScreenerDashboard({
 
   const handleSelectOffset = useCallback((newOffset: number) => {
     setOffset(newOffset)
+    setSearchedStock(null)
     const newUrl = newOffset === 0 ? '/' : `/?offset=${newOffset}`
     window.history.pushState(null, '', newUrl)
   }, [])
 
   const currentDateStr = getTaiwanDate(offset)
 
+  const currentDayAssets: StockAsset[] = useMemo(() => {
+    const results = initialMultiData?.[currentDateStr] ?? []
+    return results.flatMap((r) => (r.status === 'completed' ? (r.assets ?? []) : []))
+  }, [currentDateStr, initialMultiData])
+
+  const watchlistItems = useMemo(() => watchlists.flatMap((wl) => wl.items), [watchlists])
+
+  const watchlistSymbols = useMemo(
+    () => new Set(watchlistItems.map((item) => item.symbol)),
+    [watchlistItems]
+  )
+
+  const combinedSymbolPool = useMemo(
+    () => mergeSymbolPools(marketSymbols, [...currentDayAssets, ...watchlistItems]),
+    [currentDayAssets, marketSymbols, watchlistItems]
+  )
+
+  const handleSelectSearchedSymbol = useCallback(
+    (item: SearchableSymbol) => {
+      const asset = toStockAssetFromSearch(item, currentDayAssets)
+      setSearchedStock(asset)
+    },
+    [currentDayAssets]
+  )
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
-      {/* 單行緊湊頂部列：整合標題、當前篩選日期、日期切換與排程提示 */}
+      {/* 單行緊湊頂部列：整合標題、當前篩選日期、日期切換、股票搜尋框與排程提示 */}
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3 py-1.5 shadow-xs dark:border-gray-800 dark:bg-gray-950">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
@@ -68,6 +102,12 @@ export default function ScreenerDashboard({
           </div>
 
           <DateNav currentOffset={offset} onSelectOffset={handleSelectOffset} />
+
+          <StockSearchBar
+            symbols={combinedSymbolPool}
+            onSelectSymbol={handleSelectSearchedSymbol}
+            watchlistSymbols={watchlistSymbols}
+          />
         </div>
 
         <div className="flex items-center gap-3">
@@ -88,7 +128,13 @@ export default function ScreenerDashboard({
         </div>
       </header>
 
-      <StockList date={currentDateStr} initialData={initialMultiData[currentDateStr]} user={user} />
+      <StockList
+        date={currentDateStr}
+        initialData={initialMultiData[currentDateStr]}
+        user={user}
+        searchedStock={searchedStock}
+        onClearSearchedStock={() => setSearchedStock(null)}
+      />
     </div>
   )
 }

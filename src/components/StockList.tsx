@@ -18,10 +18,14 @@ export default function StockList({
   date,
   initialData,
   user = null,
+  searchedStock = null,
+  onClearSearchedStock,
 }: {
   date: string
   initialData?: ScreeningResult[]
   user?: AuthUser | null
+  searchedStock?: StockAsset | null
+  onClearSearchedStock?: () => void
 }) {
   const { data, isLoading, isError } = useScreeningResult(date, initialData)
   const { data: watchlists = [] } = useWatchlists(user?.id)
@@ -75,13 +79,20 @@ export default function StockList({
   }, [activeMarket, activeWatchlist, currentResult])
 
   const selectedStock: StockAsset | null = useMemo(() => {
+    if (searchedStock) {
+      const allScreened = (data ?? []).flatMap((r) => (r.status === 'completed' ? r.assets : []))
+      const matched = allScreened.find(
+        (s) => s.symbol.toUpperCase() === searchedStock.symbol.toUpperCase()
+      )
+      return matched ?? searchedStock
+    }
     if (orderedAssets.length === 0) return null
     if (selectedSymbol) {
       const found = orderedAssets.find((s) => s.symbol === selectedSymbol)
       if (found) return found
     }
     return orderedAssets[0]
-  }, [orderedAssets, selectedSymbol])
+  }, [data, orderedAssets, searchedStock, selectedSymbol])
 
   // 支援鍵盤快捷鍵：上下鍵切換股票、左右鍵切換分頁、1/2/3 切換 60K/日K/週K
   useEffect(() => {
@@ -109,6 +120,7 @@ export default function StockList({
 
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
+        onClearSearchedStock?.()
         setActiveMarket((prev) => {
           const tabs: ActiveMarketTab[] = user ? ['TWSE', 'US', 'WATCHLIST'] : ['TWSE', 'US']
           const currentIdx = Math.max(0, tabs.indexOf(prev))
@@ -123,18 +135,20 @@ export default function StockList({
 
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
+        onClearSearchedStock?.()
         const currentIndex = selectedStock
           ? orderedAssets.findIndex((s) => s.symbol === selectedStock.symbol)
           : 0
+        const safeCurrentIndex = currentIndex === -1 ? 0 : currentIndex
         const delta = e.key === 'ArrowDown' ? 1 : -1
-        const nextIndex = (currentIndex + delta + orderedAssets.length) % orderedAssets.length
+        const nextIndex = (safeCurrentIndex + delta + orderedAssets.length) % orderedAssets.length
         setSelectedSymbol(orderedAssets[nextIndex].symbol)
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [orderedAssets, selectedStock, viewMode, user])
+  }, [onClearSearchedStock, orderedAssets, selectedStock, viewMode, user])
 
   if (isLoading) {
     return <div className="p-4 text-center text-gray-500">載入中...</div>
@@ -144,7 +158,7 @@ export default function StockList({
     return <div className="p-4 text-center text-red-500">發生錯誤，無法取得篩選結果。</div>
   }
 
-  if (!data || data.length === 0) {
+  if ((!data || data.length === 0) && !searchedStock && activeMarket !== 'WATCHLIST') {
     const isToday = date === getTaiwanDate()
 
     if (isToday) {
@@ -225,6 +239,7 @@ export default function StockList({
             role="tab"
             aria-selected={activeMarket === 'TWSE'}
             onClick={() => {
+              onClearSearchedStock?.()
               setActiveMarket('TWSE')
               setSelectedSymbol(null)
             }}
@@ -245,6 +260,7 @@ export default function StockList({
             role="tab"
             aria-selected={activeMarket === 'US'}
             onClick={() => {
+              onClearSearchedStock?.()
               setActiveMarket('US')
               setSelectedSymbol(null)
             }}
@@ -266,6 +282,7 @@ export default function StockList({
               role="tab"
               aria-selected={activeMarket === 'WATCHLIST'}
               onClick={() => {
+                onClearSearchedStock?.()
                 setActiveMarket('WATCHLIST')
                 setSelectedSymbol(null)
               }}
@@ -285,11 +302,15 @@ export default function StockList({
             watchlists={watchlists}
             activeWatchlistId={activeWatchlist?.id ?? null}
             onSelectWatchlistId={(id) => {
+              onClearSearchedStock?.()
               setActiveWatchlistId(id)
               setSelectedSymbol(null)
             }}
             selectedSymbol={selectedStock?.symbol ?? null}
-            onSelectStock={(stock) => setSelectedSymbol(stock.symbol)}
+            onSelectStock={(stock) => {
+              onClearSearchedStock?.()
+              setSelectedSymbol(stock.symbol)
+            }}
             onCreateWatchlist={(name) => {
               void mutations.createWatchlist.mutateAsync(name).then((created) => {
                 if (created?.id) setActiveWatchlistId(created.id)
@@ -390,7 +411,10 @@ export default function StockList({
                             key={stock.symbol}
                             stock={stock}
                             isSelected={selectedStock?.symbol === stock.symbol}
-                            onSelect={() => setSelectedSymbol(stock.symbol)}
+                            onSelect={() => {
+                              onClearSearchedStock?.()
+                              setSelectedSymbol(stock.symbol)
+                            }}
                             showWatchlistAction={Boolean(user)}
                             watchlists={watchlists}
                             onAddToWatchlist={handleAddToWatchlist}
@@ -427,7 +451,10 @@ export default function StockList({
                             key={stock.symbol}
                             stock={stock}
                             isSelected={selectedStock?.symbol === stock.symbol}
-                            onSelect={() => setSelectedSymbol(stock.symbol)}
+                            onSelect={() => {
+                              onClearSearchedStock?.()
+                              setSelectedSymbol(stock.symbol)
+                            }}
                             showWatchlistAction={Boolean(user)}
                             watchlists={watchlists}
                             onAddToWatchlist={handleAddToWatchlist}
@@ -474,6 +501,9 @@ export default function StockList({
             viewMode={viewMode}
             onChangeViewMode={setViewMode}
             user={user}
+            watchlists={watchlists}
+            onAddToWatchlist={handleAddToWatchlist}
+            onCreateWatchlistAndAdd={(name, s) => void handleCreateWatchlistAndAdd(name, s)}
           />
         ) : (
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-white/50 p-8 text-center text-gray-500 dark:border-gray-800 dark:bg-gray-950/50">

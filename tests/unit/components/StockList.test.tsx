@@ -334,4 +334,38 @@ describe('StockList (Sidebar + Chart Workspace)', () => {
       'https://tw.tradingview.com/chart/eEagIIPe/?symbol=TWSE:2014'
     )
   })
+
+  it('renders StockChart for searchedStock even when today has no screening results yet', () => {
+    vi.mocked(queries.useScreeningResult).mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+      error: null,
+      isSuccess: true,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any)
+
+    const todayStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Taipei',
+    }).format(new Date())
+
+    render(
+      <StockList
+        date={todayStr}
+        user={{ id: 'u-1', email: 'owner@example.com' }}
+        searchedStock={{
+          symbol: '3008.TW',
+          name: '大立光',
+          market: 'TWSE',
+          matchLevel: 'search',
+          tradingViewUrl: 'https://tw.tradingview.com/chart/eEagIIPe/?symbol=TWSE:3008',
+        }}
+      />
+    )
+
+    // 即使當日尚未執行篩選，右側仍應渲染搜尋到的「大立光 (3008.TW)」K 線圖與頂部 + 按鈕
+    expect(screen.getByRole('heading', { name: '大立光' })).toBeInTheDocument()
+    expect(screen.getByText('🔍 搜尋標的')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '加入觀察清單：大立光' })).toBeInTheDocument()
+  })
 })

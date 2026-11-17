@@ -16,6 +16,7 @@ import { useChartDrawings, useChartDrawingMutations } from '@/services/drawing-q
 import type { AuthUser } from '@/services/auth'
 import ChartDrawingToolbar from '@/components/ChartDrawingToolbar'
 import ChartDrawingOverlay, { type ChartCoordinateAdapter } from '@/components/ChartDrawingOverlay'
+import AddToWatchlistMenu from '@/components/AddToWatchlistMenu'
 import { computeRequiredRightOffset, DEFAULT_DRAWING_STYLE } from '@/lib/drawing-utils'
 import {
   computeBarLegendData,
@@ -31,6 +32,7 @@ import type {
   DrawingStyle,
   DrawingToolType,
   StockAsset,
+  WatchlistWithDetails,
 } from '@/lib/types'
 
 export type ChartViewMode = 'single' | 'pip' | 'multi'
@@ -113,6 +115,9 @@ export interface StockChartProps {
   onChangeViewMode?: (mode: ChartViewMode) => void
   onToggleViewMode?: () => void
   user?: AuthUser | null
+  watchlists?: WatchlistWithDetails[]
+  onAddToWatchlist?: (watchlistId: string, stock: StockAsset) => void
+  onCreateWatchlistAndAdd?: (watchlistName: string, stock: StockAsset) => void
 }
 
 interface ViewportPreference {
@@ -637,6 +642,9 @@ export default function StockChart({
   onChangeViewMode,
   onToggleViewMode,
   user = null,
+  watchlists = [],
+  onAddToWatchlist,
+  onCreateWatchlistAndAdd,
 }: StockChartProps) {
   const [pipMainInterval, setPipMainInterval] = useState<'1d' | '1wk'>('1d')
   const pipSubInterval: ChartInterval = pipMainInterval === '1d' ? '1wk' : '1d'
@@ -745,7 +753,30 @@ export default function StockChart({
   }, [activeTool, drawingMutations.deleteDrawing, selectedDrawingId, stock.symbol, user])
 
   const tvUrl = getTradingViewUrl(stock)
-  const isStrict = stock.matchLevel === 'strict' || !stock.matchLevel
+  const matchBadge = useMemo(() => {
+    if (stock.matchLevel === 'momentum') {
+      return {
+        label: '🌊 慣性改變',
+        className: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300',
+      }
+    }
+    if (stock.matchLevel === 'watchlist') {
+      return {
+        label: '★ 觀察清單',
+        className: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
+      }
+    }
+    if (stock.matchLevel === 'search') {
+      return {
+        label: '🔍 搜尋標的',
+        className: 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300',
+      }
+    }
+    return {
+      label: '🎯 標準圖',
+      className: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300',
+    }
+  }, [stock.matchLevel])
 
   const viewportRef = useRef<ViewportPreference>({
     barCount: DEFAULT_BAR_COUNT,
@@ -780,14 +811,17 @@ export default function StockChart({
           <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">
             {stock.symbol}
           </span>
-          <span
-            className={`rounded px-1.5 py-0.5 text-xs font-medium ${
-              isStrict
-                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-                : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300'
-            }`}
-          >
-            {isStrict ? '🎯 標準圖' : '🌊 慣性改變'}
+          {user && onAddToWatchlist && (
+            <AddToWatchlistMenu
+              stock={stock}
+              watchlists={watchlists}
+              onSelectStock={() => {}}
+              onAddToWatchlist={onAddToWatchlist}
+              onCreateWatchlistAndAdd={onCreateWatchlistAndAdd}
+            />
+          )}
+          <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${matchBadge.className}`}>
+            {matchBadge.label}
           </span>
           {activeData?.supportBoundary != null && (
             <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300">

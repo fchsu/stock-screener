@@ -363,4 +363,61 @@ describe('StockChart', () => {
       })
     )
   })
+
+  it('displays 🔍 搜尋標的 badge when matchLevel is search and renders top header AddToWatchlistMenu when authenticated', () => {
+    vi.mocked(queries.useStockOHLCV).mockReturnValue({
+      data: {
+        symbol: '3008.TW',
+        interval: '1d',
+        bars: [
+          { time: 1700000000, open: 2400, high: 2450, low: 2380, close: 2430, volume: 800000 },
+        ],
+        supportBoundary: 2380,
+      },
+      isLoading: false,
+      isError: false,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any)
+
+    const onAddToWatchlist = vi.fn()
+    const searchedStock: StockAsset = {
+      symbol: '3008.TW',
+      name: '大立光',
+      market: 'TWSE',
+      matchLevel: 'search',
+      tradingViewUrl: 'https://tw.tradingview.com/chart/eEagIIPe/?symbol=TWSE:3008',
+    }
+
+    render(
+      <StockChart
+        stock={searchedStock}
+        activeInterval="1d"
+        onSelectInterval={vi.fn()}
+        viewMode="single"
+        onChangeViewMode={vi.fn()}
+        user={{ id: 'u-1', email: 'owner@example.com' }}
+        watchlists={[
+          {
+            id: 'wl-1',
+            user_id: 'u-1',
+            name: '波段觀察',
+            sort_order: 0,
+            created_at: '',
+            updated_at: '',
+            groups: [],
+            items: [],
+          },
+        ]}
+        onAddToWatchlist={onAddToWatchlist}
+      />
+    )
+
+    expect(screen.getByText('🔍 搜尋標的')).toBeInTheDocument()
+
+    // 點擊頂部標題列的「+」按鈕並選擇「波段觀察」
+    fireEvent.click(screen.getByRole('button', { name: '加入觀察清單：大立光' }))
+    fireEvent.click(screen.getByRole('button', { name: /波段觀察/ }))
+
+    expect(onAddToWatchlist).toHaveBeenCalledWith('wl-1', searchedStock)
+  })
 })
