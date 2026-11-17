@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import fallbackSymbolsJson from '@/data/fallback-symbols.json'
 import type { ScreeningResult } from '@/lib/database.types'
 
 // MSW handler 範例：攔截 Supabase REST 請求
@@ -58,5 +59,9 @@ export const handlers = [
       ],
       supportBoundary: 495,
     })
+  }),
+  // 站內候選股清單 API: GET /api/symbols
+  http.get('*/api/symbols', () => {
+    return HttpResponse.json({ symbols: fallbackSymbolsJson })
   }),
 ]

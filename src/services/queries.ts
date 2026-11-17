@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
-import type { ScreeningResult } from '@/lib/types'
+import fallbackSymbolsJson from '@/data/fallback-symbols.json'
+import type { ScreeningResult, SearchableSymbol } from '@/lib/types'
 import type { ChartInterval, OHLCVResponse } from '@/lib/ohlcv'
 
 // 提取特定日期的篩選結果
@@ -89,5 +90,30 @@ export const useStockOHLCV = (symbol: string | null, interval: ChartInterval) =>
     retry: 1,
     // 15 分鐘前端快取，避免重複觸發 Serverless API
     staleTime: 1000 * 60 * 15,
+  })
+}
+
+export const fetchMarketSymbols = async (): Promise<SearchableSymbol[]> => {
+  try {
+    const res = await fetch('/api/symbols')
+    if (!res.ok) {
+      return fallbackSymbolsJson as SearchableSymbol[]
+    }
+    const json = (await res.json()) as { symbols?: SearchableSymbol[] }
+    return Array.isArray(json.symbols) && json.symbols.length > 0
+      ? json.symbols
+      : (fallbackSymbolsJson as SearchableSymbol[])
+  } catch {
+    return fallbackSymbolsJson as SearchableSymbol[]
+  }
+}
+
+export const useMarketSymbols = () => {
+  return useQuery({
+    queryKey: ['marketSymbols'],
+    queryFn: fetchMarketSymbols,
+    // 24 小時前端快取，確保輸入搜尋時完全不發送網路請求
+    staleTime: 1000 * 60 * 60 * 24,
+    placeholderData: fallbackSymbolsJson as SearchableSymbol[],
   })
 }
