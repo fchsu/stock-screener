@@ -10,7 +10,14 @@ const WIKIPEDIA_SP1500_URLS = [
   'https://en.wikipedia.org/wiki/List_of_S%26P_600_companies',
 ]
 
+const WIKIPEDIA_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+
+const FETCH_TIMEOUT_MS = 8000
 const CACHE_TTL_MS = 1000 * 60 * 60 * 24 // 24 小時記憶體快取
+const FULL_CACHE_HEADER = 'public, s-maxage=86400, stale-while-revalidate=604800'
+const FALLBACK_CACHE_HEADER = 'public, s-maxage=60, stale-while-revalidate=300'
+
 let memoryCache: { expiresAt: number; symbols: SearchableSymbol[] } | null = null
 
 export function resetSymbolsMemoryCache(): void {
@@ -19,7 +26,9 @@ export function resetSymbolsMemoryCache(): void {
 
 function stripHtmlTags(raw: string): string {
   return raw
+    .replace(/<sup\b[^>]*>[\s\S]*?<\/sup>/gi, '')
     .replace(/<[^>]*>/g, '')
+    .replace(/\[[^\]]*\]/g, '')
     .replace(/&amp;/g, '&')
     .replace(/&#39;/g, "'")
     .replace(/&quot;/g, '"')
@@ -82,10 +91,10 @@ export function parseWikipediaConstituentsHtml(html: string): SearchableSymbol[]
 
     for (let i = 1; i < rows.length; i++) {
       const cells: string[] = []
-      const tdRegex = /<td\b[^>]*>([\s\S]*?)<\/td>/gi
-      let tdMatch: RegExpExecArray | null
-      while ((tdMatch = tdRegex.exec(rows[i])) !== null) {
-        cells.push(stripHtmlTags(tdMatch[1]))
+      const cellRegex = /<(?:td|th)\b[^>]*>([\s\S]*?)<\/(?:td|th)>/gi
+      let cellMatch: RegExpExecArray | null
+      while ((cellMatch = cellRegex.exec(rows[i])) !== null) {
+        cells.push(stripHtmlTags(cellMatch[1]))
       }
 
       if (cells.length <= symbolColIdx) continue
@@ -112,6 +121,7 @@ async function fetchTwseAllSymbols(): Promise<SearchableSymbol[]> {
     const res = await fetch(TWSE_OPENAPI_URL, {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       cache: 'no-store',
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     })
     if (!res.ok) return []
     const json = await res.json()
@@ -126,8 +136,9 @@ async function fetchSp1500Symbols(): Promise<SearchableSymbol[]> {
     WIKIPEDIA_SP1500_URLS.map(async (url) => {
       try {
         const res = await fetch(url, {
-          headers: { 'User-Agent': 'Mozilla/5.0' },
+          headers: { 'User-Agent': WIKIPEDIA_USER_AGENT },
           cache: 'no-store',
+          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         })
         if (!res.ok) return []
         const html = await res.text()
@@ -147,7 +158,7 @@ export async function GET() {
       {
         status: 200,
         headers: {
-          'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+          'Cache-Control': FULL_CACHE_HEADER,
         },
       }
     )
@@ -157,10 +168,13 @@ export async function GET() {
 
   const fallback = fallbackSymbolsJson as SearchableSymbol[]
   const merged = mergeSymbolPools([...twseSymbols, ...usSymbols], fallback)
+  const isComplete = twseSymbols.length > 0 && usSymbols.length > 0
 
-  memoryCache = {
-    expiresAt: Date.now() + CACHE_TTL_MS,
-    symbols: merged,
+  if (isComplete) {
+    memoryCache = {
+      expiresAt: Date.now() + CACHE_TTL_MS,
+      symbols: merged,
+    }
   }
 
   return NextResponse.json(
@@ -168,8 +182,8 @@ export async function GET() {
     {
       status: 200,
       headers: {
-        // Vercel CDN 快取 24 小時，背景更新 7 天
-        'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+        // 雙市場皆成功抓取時快取 24 小時；若有外部來源失敗降級則僅快取 60 秒避免快取污染
+        'Cache-Control': isComplete ? FULL_CACHE_HEADER : FALLBACK_CACHE_HEADER,
       },
     }
   )

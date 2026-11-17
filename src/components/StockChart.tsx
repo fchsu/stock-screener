@@ -818,6 +818,7 @@ export default function StockChart({
               onSelectStock={() => {}}
               onAddToWatchlist={onAddToWatchlist}
               onCreateWatchlistAndAdd={onCreateWatchlistAndAdd}
+              menuAlign="left"
             />
           )}
           <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${matchBadge.className}`}>

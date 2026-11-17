@@ -40,6 +40,12 @@ describe('symbol-search utilities', () => {
     // 輸入英文名稱或 BRK.B (自動正規化點號為連字號比對)
     expect(searchSymbols(samplePool, 'apple')[0].symbol).toBe('AAPL')
     expect(searchSymbols(samplePool, 'brk.b')[0].symbol).toBe('BRK-B')
+
+    // 輸入 2330.t（準備輸入 2330.TW 的中間狀態）或 .tw 時，只應匹配台股而非美股
+    expect(searchSymbols(samplePool, '2330.t').map((s) => s.symbol)).toEqual(['2330.TW'])
+    const dotTwResults = searchSymbols(samplePool, '.tw')
+    expect(dotTwResults.length).toBeGreaterThan(0)
+    expect(dotTwResults.every((s) => s.symbol.endsWith('.TW'))).toBe(true)
   })
 
   it('deduplicates and merges extra assets into symbol pool and caps search results at limit', () => {

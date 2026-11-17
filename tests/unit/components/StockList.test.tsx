@@ -368,4 +368,33 @@ describe('StockList (Sidebar + Chart Workspace)', () => {
     expect(screen.getByText('🔍 搜尋標的')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '加入觀察清單：大立光' })).toBeInTheDocument()
   })
+
+  it('auto-switches market tab and preserves momentum/strict badge when searchedStock belongs to screened results in another market', () => {
+    vi.mocked(queries.useScreeningResult).mockReturnValue({
+      data: mockScreeningResults,
+      isLoading: false,
+      isError: false,
+      error: null,
+      isSuccess: true,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any)
+
+    render(
+      <StockList
+        date="2026-04-17"
+        searchedStock={{
+          symbol: 'NVDA',
+          name: 'NVIDIA Corporation',
+          market: 'US',
+          matchLevel: 'search',
+          tradingViewUrl: 'https://tw.tradingview.com/chart/eEagIIPe/?symbol=NVDA',
+        }}
+      />
+    )
+
+    // 搜尋當日美股中選股 NVDA 時，左側應自動切換至「美股」Tab，且右側保留「🌊 慣性改變」標籤
+    expect(screen.getByRole('tab', { name: /美股/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('heading', { name: 'NVIDIA Corporation' })).toBeInTheDocument()
+    expect(screen.getAllByText('🌊 慣性改變').length).toBeGreaterThan(0)
+  })
 })

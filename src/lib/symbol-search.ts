@@ -49,6 +49,7 @@ export function searchSymbols(
 
   const qHyphen = q.replace(/\./g, '-')
   const qBase = q.replace(/\.tw$/i, '')
+  const hasBase = qBase.length > 0
 
   const scored: Array<{ item: SearchableSymbol; score: number }> = []
 
@@ -58,13 +59,22 @@ export function searchSymbols(
     const nameLower = item.name.toLowerCase()
 
     let score = 0
-    if (rawCode === qBase || symbolLower === q || symbolLower === qHyphen) {
+    if ((hasBase && rawCode === qBase) || symbolLower === q || symbolLower === qHyphen) {
       score = 100
-    } else if (rawCode.startsWith(qBase) || symbolLower.startsWith(qHyphen)) {
+    } else if (
+      (hasBase && rawCode.startsWith(qBase)) ||
+      symbolLower.startsWith(q) ||
+      symbolLower.startsWith(qHyphen)
+    ) {
       score = 80
     } else if (nameLower.startsWith(q)) {
       score = 60
-    } else if (nameLower.includes(q) || rawCode.includes(qBase) || symbolLower.includes(qHyphen)) {
+    } else if (
+      nameLower.includes(q) ||
+      (hasBase && rawCode.includes(qBase)) ||
+      symbolLower.includes(q) ||
+      symbolLower.includes(qHyphen)
+    ) {
       score = 40
     }
 

@@ -414,8 +414,10 @@ describe('StockChart', () => {
 
     expect(screen.getByText('🔍 搜尋標的')).toBeInTheDocument()
 
-    // 點擊頂部標題列的「+」按鈕並選擇「波段觀察」
+    // 點擊頂部標題列的「+」按鈕並選擇「波段觀察」，且選單應靠左對齊 (left-0) 向右展開避免被左側裁切
     fireEvent.click(screen.getByRole('button', { name: '加入觀察清單：大立光' }))
+    const menu = screen.getByRole('menu', { name: '選擇觀察清單：大立光' })
+    expect(menu.className).toContain('left-0')
     fireEvent.click(screen.getByRole('button', { name: /波段觀察/ }))
 
     expect(onAddToWatchlist).toHaveBeenCalledWith('wl-1', searchedStock)

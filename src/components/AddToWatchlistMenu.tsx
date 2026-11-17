@@ -15,6 +15,7 @@ export interface AddToWatchlistMenuProps {
   onSelectStock: () => void
   onAddToWatchlist: (watchlistId: string, stock: StockAsset) => void
   onCreateWatchlistAndAdd?: (watchlistName: string, stock: StockAsset) => void
+  menuAlign?: 'left' | 'right'
 }
 
 export default function AddToWatchlistMenu({
@@ -23,6 +24,7 @@ export default function AddToWatchlistMenu({
   onSelectStock,
   onAddToWatchlist,
   onCreateWatchlistAndAdd,
+  menuAlign = 'right',
 }: AddToWatchlistMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [newListName, setNewListName] = useState('')
@@ -80,7 +82,9 @@ export default function AddToWatchlistMenu({
         <div
           role="menu"
           aria-label={`選擇觀察清單：${stock.name}`}
-          className="absolute right-0 z-50 mt-1 w-56 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-gray-800 dark:bg-gray-950"
+          className={`absolute ${
+            menuAlign === 'left' ? 'left-0' : 'right-0'
+          } z-50 mt-1 w-56 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-gray-800 dark:bg-gray-950`}
         >
           <div className="mb-1.5 border-b border-gray-100 px-2 pb-1 text-[11px] font-semibold text-gray-500 dark:border-gray-800 dark:text-gray-400">
             加入觀察清單（{stock.symbol}）

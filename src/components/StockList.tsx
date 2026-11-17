@@ -37,9 +37,30 @@ export default function StockList({
   const [activeInterval, setActiveInterval] = useState<ChartInterval>('1d')
   const [viewMode, setViewMode] = useState<ChartViewMode>('single')
 
-  // 若未登入或登出時原分頁為觀察清單，直接推導回退為台股分頁（避免在 Effect 中同步呼叫 setState）
-  const activeMarket: ActiveMarketTab =
-    !user && rawActiveMarket === 'WATCHLIST' ? 'TWSE' : rawActiveMarket
+  const twseResult = useMemo(() => data?.find((item) => item.market === 'TWSE'), [data])
+  const usResult = useMemo(
+    () => data?.find((item) => ['NASDAQ', 'US', 'S&P 500', 'NYSE'].includes(item.market)),
+    [data]
+  )
+
+  // 若未登入或登出時原分頁為觀察清單，直接推導回退為台股分頁；若透過搜尋選中了當日篩選清單中的標的，自動對齊該市場分頁
+  const activeMarket: ActiveMarketTab = useMemo(() => {
+    const baseMarket: ActiveMarketTab =
+      !user && rawActiveMarket === 'WATCHLIST' ? 'TWSE' : rawActiveMarket
+    if (!searchedStock || baseMarket === 'WATCHLIST') return baseMarket
+
+    const inTwse = (twseResult?.assets ?? []).some(
+      (s) => s.symbol.toUpperCase() === searchedStock.symbol.toUpperCase()
+    )
+    if (inTwse) return 'TWSE'
+
+    const inUs = (usResult?.assets ?? []).some(
+      (s) => s.symbol.toUpperCase() === searchedStock.symbol.toUpperCase()
+    )
+    if (inUs) return 'US'
+
+    return baseMarket
+  }, [rawActiveMarket, searchedStock, twseResult, usResult, user])
 
   const activeWatchlist: WatchlistWithDetails | null = useMemo(() => {
     if (watchlists.length === 0) return null
@@ -49,12 +70,6 @@ export default function StockList({
     }
     return watchlists[0]
   }, [watchlists, activeWatchlistId])
-
-  const twseResult = useMemo(() => data?.find((item) => item.market === 'TWSE'), [data])
-  const usResult = useMemo(
-    () => data?.find((item) => ['NASDAQ', 'US', 'S&P 500', 'NYSE'].includes(item.market)),
-    [data]
-  )
 
   const currentResult = activeMarket === 'TWSE' ? twseResult : usResult
 
@@ -121,12 +136,10 @@ export default function StockList({
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
         onClearSearchedStock?.()
-        setActiveMarket((prev) => {
-          const tabs: ActiveMarketTab[] = user ? ['TWSE', 'US', 'WATCHLIST'] : ['TWSE', 'US']
-          const currentIdx = Math.max(0, tabs.indexOf(prev))
-          const delta = e.key === 'ArrowRight' ? 1 : -1
-          return tabs[(currentIdx + delta + tabs.length) % tabs.length]
-        })
+        const tabs: ActiveMarketTab[] = user ? ['TWSE', 'US', 'WATCHLIST'] : ['TWSE', 'US']
+        const currentIdx = Math.max(0, tabs.indexOf(activeMarket))
+        const delta = e.key === 'ArrowRight' ? 1 : -1
+        setActiveMarket(tabs[(currentIdx + delta + tabs.length) % tabs.length])
         setSelectedSymbol(null)
         return
       }
@@ -135,6 +148,7 @@ export default function StockList({
 
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
+        setActiveMarket(activeMarket)
         onClearSearchedStock?.()
         const currentIndex = selectedStock
           ? orderedAssets.findIndex((s) => s.symbol === selectedStock.symbol)
@@ -148,7 +162,7 @@ export default function StockList({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClearSearchedStock, orderedAssets, selectedStock, viewMode, user])
+  }, [activeMarket, onClearSearchedStock, orderedAssets, selectedStock, viewMode, user])
 
   if (isLoading) {
     return <div className="p-4 text-center text-gray-500">載入中...</div>

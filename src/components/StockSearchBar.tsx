@@ -21,6 +21,7 @@ export default function StockSearchBar({
 
   const containerRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   const results = useMemo(() => searchSymbols(symbols, query, MAX_SEARCH_RESULTS), [symbols, query])
 
@@ -52,6 +53,12 @@ export default function StockSearchBar({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [showDropdown])
 
+  // 鍵盤切換高亮選項時自動捲動至可視區域
+  useEffect(() => {
+    if (!showDropdown) return
+    optionRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' })
+  }, [activeIndex, showDropdown])
+
   const handleSelect = (item: SearchableSymbol) => {
     onSelectSymbol(item)
     setQuery('')
@@ -60,6 +67,11 @@ export default function StockSearchBar({
   }
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    // 防護中文輸入法（注音／倉頡）組字選字期間按 Enter 或方向鍵誤觸選取
+    if (e.nativeEvent.isComposing || e.keyCode === 229) {
+      return
+    }
+
     if (e.key === 'Escape') {
       e.preventDefault()
       setIsOpen(false)
@@ -162,8 +174,11 @@ export default function StockSearchBar({
                 const isHighlighted = idx === activeIndex
 
                 return (
-                  <li key={item.symbol}>
+                  <li key={item.symbol} role="none">
                     <button
+                      ref={(el) => {
+                        optionRefs.current[idx] = el
+                      }}
                       type="button"
                       role="option"
                       aria-selected={isHighlighted}

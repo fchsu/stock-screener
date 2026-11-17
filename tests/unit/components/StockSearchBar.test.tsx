@@ -59,4 +59,25 @@ describe('StockSearchBar', () => {
     fireEvent.keyDown(input, { key: 'Escape' })
     expect(screen.queryByText(/找不到符合的股票標的/)).not.toBeInTheDocument()
   })
+
+  it('ignores Enter and ArrowDown during IME composition (Chinese input) and scrolls highlighted option into view', () => {
+    const scrollIntoViewMock = vi.fn()
+    window.HTMLElement.prototype.scrollIntoView = scrollIntoViewMock
+    const onSelectSymbol = vi.fn()
+
+    render(<StockSearchBar symbols={sampleSymbols} onSelectSymbol={onSelectSymbol} />)
+
+    const input = screen.getByRole('combobox', { name: /搜尋台股或美股/ })
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: '23' } })
+
+    // 中文輸入法組字中 (isComposing: true 或 keyCode: 229) 按下 Enter 不應觸發選取
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true, keyCode: 229 })
+    expect(onSelectSymbol).not.toHaveBeenCalled()
+
+    // 正常按下 ArrowDown 切換至下一筆時應觸發選項 scrollIntoView
+    scrollIntoViewMock.mockClear()
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: 'nearest' })
+  })
 })
