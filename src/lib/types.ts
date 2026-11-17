@@ -2,6 +2,7 @@ export type {
   MarketType,
   ScreeningStatus,
   StockAsset,
+  SearchableSymbol,
   ScreeningResult,
   Watchlist,
   WatchlistGroup,

@@ -13,6 +13,12 @@ export type StockAsset = {
   tradingDate?: string
 }
 
+export type SearchableSymbol = {
+  symbol: string
+  name: string
+  market: MarketType
+}
+
 export type ScreeningResult = {
   id: string
   date: string // YYYY-MM-DD
