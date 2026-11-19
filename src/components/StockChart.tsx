@@ -159,6 +159,7 @@ function CandlestickPane({
   onSwapPip,
   crosshairSync,
   interactiveDrawings = false,
+  drawingToolbar,
   drawings = [],
   activeTool = 'cursor',
   currentStyle = DEFAULT_DRAWING_STYLE,
@@ -176,6 +177,7 @@ function CandlestickPane({
   onSwapPip?: () => void
   crosshairSync?: CrosshairSyncController
   interactiveDrawings?: boolean
+  drawingToolbar?: React.ReactNode
   drawings?: ChartDrawing[]
   activeTool?: ActiveDrawingTool
   currentStyle?: DrawingStyle
@@ -573,6 +575,18 @@ function CandlestickPane({
           </div>
         )}
 
+        {/* 右上方浮動畫線工具膠囊（避開右側價格刻度軸） */}
+        {!compact && drawingToolbar && (
+          <div
+            data-testid="floating-drawing-toolbar-container"
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            className="absolute top-1.5 right-[72px] z-20 max-w-[calc(100%-84px)]"
+          >
+            {drawingToolbar}
+          </div>
+        )}
+
         {isLoading && (
           <div className="absolute inset-0 z-10 flex items-center justify-center text-sm text-gray-500">
             載入 K 線資料中...
@@ -801,12 +815,30 @@ export default function StockChart({
     setPipMainInterval((prev) => (prev === '1d' ? '1wk' : '1d'))
   }
 
+  const drawingToolbarNode = user ? (
+    <ChartDrawingToolbar
+      activeTool={activeTool}
+      onSelectTool={setActiveTool}
+      currentStyle={defaultStyle}
+      onChangeStyle={handleChangeDrawingStyle}
+      selectedDrawing={selectedDrawing}
+      drawingCount={drawings.length}
+      onDeleteSelected={handleDeleteSelectedDrawing}
+      onClearAll={handleClearAllDrawings}
+    />
+  ) : null
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
       {/* 緊湊型頂部工具列 */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 shadow-xs dark:border-gray-800 dark:bg-gray-950">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-base font-bold text-gray-900 dark:text-gray-100">{stock.name}</h2>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h2
+            title={stock.name}
+            className="max-w-[240px] truncate text-base font-bold text-gray-900 dark:text-gray-100"
+          >
+            {stock.name}
+          </h2>
           <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">
             {stock.symbol}
           </span>
@@ -836,20 +868,6 @@ export default function StockChart({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {/* 已登入使用者專屬：互動式畫線工具列 */}
-          {user && (
-            <ChartDrawingToolbar
-              activeTool={activeTool}
-              onSelectTool={setActiveTool}
-              currentStyle={defaultStyle}
-              onChangeStyle={handleChangeDrawingStyle}
-              selectedDrawing={selectedDrawing}
-              drawingCount={drawings.length}
-              onDeleteSelected={handleDeleteSelectedDrawing}
-              onClearAll={handleClearAllDrawings}
-            />
-          )}
-
           {/* 子母模式專屬：日線 / 週線互換按鈕 */}
           {viewMode === 'pip' && (
             <button
@@ -937,6 +955,7 @@ export default function StockChart({
           interval={activeInterval}
           viewportRef={viewportRef}
           interactiveDrawings={Boolean(user)}
+          drawingToolbar={drawingToolbarNode}
           drawings={drawings}
           activeTool={activeTool}
           currentStyle={defaultStyle}
@@ -956,6 +975,7 @@ export default function StockChart({
             viewportRef={viewportRef}
             crosshairSync={crosshairSync}
             interactiveDrawings={Boolean(user)}
+            drawingToolbar={drawingToolbarNode}
             drawings={drawings}
             activeTool={activeTool}
             currentStyle={defaultStyle}

@@ -161,9 +161,11 @@ test.describe('K-Line Chart Drawings (Horizontal Line & Path) End-to-End Flow', 
     const toolbar = page.getByTestId('chart-drawing-toolbar')
     await expect(toolbar).toBeVisible()
     await expect(toolbar).toContainText('0/50')
+    await expect(toolbar.getByRole('group', { name: '畫線顏色' })).toHaveCount(0)
 
-    // 3. 選擇「水平線」工具並在圖表上單擊建立一條水平線
+    // 3. 選擇「水平線」工具（自動展開樣式設定）並在圖表上單擊建立一條水平線
     await toolbar.getByRole('button', { name: /水平線/ }).click()
+    await expect(toolbar.getByRole('group', { name: '畫線顏色' })).toBeVisible()
     const dailyOverlay = page.getByTestId('chart-drawing-overlay-1d')
     await dailyOverlay.click({ position: { x: 250, y: 180 } })
 
@@ -171,6 +173,7 @@ test.describe('K-Line Chart Drawings (Horizontal Line & Path) End-to-End Flow', 
     await expect(page.getByTestId('drawing-line-db-drawing-1')).toHaveAttribute('stroke-width', '3')
     await expect(page.getByTestId('drawing-group-db-drawing-1')).toBeVisible()
     await expect(toolbar).toContainText('1/50')
+    await expect(toolbar.getByRole('group', { name: '畫線顏色' })).toHaveCount(0)
 
     // 4. 選擇「路徑」工具，依序點擊 3 個節點（含右側未來空白區 P5 位置），並按滑鼠右鍵完成繪製
     await toolbar.getByRole('button', { name: /路徑/ }).click()

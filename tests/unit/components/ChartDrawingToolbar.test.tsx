@@ -83,4 +83,55 @@ describe('ChartDrawingToolbar', () => {
     expect(screen.getByRole('button', { name: /路徑/ })).toBeDisabled()
     expect(screen.getByText('50/50')).toBeInTheDocument()
   })
+
+  it('collapses style controls by default in cursor mode without selection, and toggles manually', () => {
+    render(
+      <ChartDrawingToolbar
+        activeTool="cursor"
+        onSelectTool={vi.fn()}
+        currentStyle={{ color: '#3b82f6', lineWidth: 3, lineStyle: 'solid' }}
+        onChangeStyle={vi.fn()}
+        selectedDrawing={null}
+        drawingCount={0}
+        onDeleteSelected={vi.fn()}
+        onClearAll={vi.fn()}
+      />
+    )
+
+    // 預設游標且無選取時應收合樣式控制區
+    expect(screen.queryByRole('group', { name: '畫線顏色' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: '畫線粗細' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: '畫線樣式' })).not.toBeInTheDocument()
+
+    // 點擊展開後應顯示樣式選擇器，再點一次收合
+    fireEvent.click(screen.getByRole('button', { name: '展開畫線樣式' }))
+    expect(screen.getByRole('group', { name: '畫線顏色' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '畫線粗細' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '畫線樣式' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '收合畫線樣式' }))
+    expect(screen.queryByRole('group', { name: '畫線顏色' })).not.toBeInTheDocument()
+  })
+
+  it('automatically expands style controls when a drawing tool is active', () => {
+    render(
+      <ChartDrawingToolbar
+        activeTool="horizontal"
+        onSelectTool={vi.fn()}
+        currentStyle={{ color: '#3b82f6', lineWidth: 3, lineStyle: 'solid' }}
+        onChangeStyle={vi.fn()}
+        selectedDrawing={null}
+        drawingCount={2}
+        onDeleteSelected={vi.fn()}
+        onClearAll={vi.fn()}
+      />
+    )
+
+    expect(screen.getByRole('group', { name: '畫線顏色' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '畫線粗細' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '畫線樣式' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /展開畫線樣式|收合畫線樣式/ })
+    ).not.toBeInTheDocument()
+  })
 })

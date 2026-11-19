@@ -170,10 +170,11 @@ describe('StockChart', () => {
         onSelectInterval={vi.fn()}
         viewMode="pip"
         onChangeViewMode={vi.fn()}
+        user={{ id: 'u-1', email: 'owner@example.com' }}
       />
     )
 
-    // 驗證左下角 30% 寬度子圖容器存在，預設主圖日K、子圖週K
+    // 驗證左下角 30% 寬度子圖容器存在，預設主圖日K、子圖週K，且畫線工具列只出現在主圖（僅 1 個）
     const pipSubContainer = screen.getByTestId('pip-sub-chart')
     expect(pipSubContainer).toBeInTheDocument()
     expect(pipSubContainer.className).toContain('w-[30%]')
@@ -181,6 +182,7 @@ describe('StockChart', () => {
     expect(screen.getByText('子圖：週K')).toBeInTheDocument()
     expect(screen.getByTestId('chart-canvas-1d')).toBeInTheDocument()
     expect(screen.getByTestId('chart-canvas-1wk')).toBeInTheDocument()
+    expect(screen.getAllByTestId('chart-drawing-toolbar')).toHaveLength(1)
 
     // 子母模式應隱藏時框切換按鈕群，且不應出現三時框並排選項
     expect(screen.queryByRole('group', { name: 'K線時框切換' })).not.toBeInTheDocument()
@@ -362,11 +364,18 @@ describe('StockChart', () => {
       />
     )
 
-    expect(screen.getByTestId('chart-drawing-toolbar')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '線寬 3px' }).className).toContain('text-blue-600')
+    const floatingContainer = screen.getByTestId('floating-drawing-toolbar-container')
+    expect(floatingContainer.className).toContain('right-[72px]')
+    expect(floatingContainer.className).toContain('z-20')
+    expect(floatingContainer).toContainElement(screen.getByTestId('chart-drawing-toolbar'))
+    // 預設收合樣式設定
+    expect(screen.queryByRole('group', { name: '畫線粗細' })).not.toBeInTheDocument()
     expect(screen.getByTestId('drawing-line-d-existing-1')).toBeInTheDocument()
 
+    // 切換至水平線工具時自動展開樣式設定，驗證預設線寬為 3px
     fireEvent.click(screen.getByRole('button', { name: /水平線/ }))
+    expect(screen.getByRole('button', { name: '線寬 3px' }).className).toContain('text-blue-600')
+
     const overlay = screen.getByTestId('chart-drawing-overlay-1d')
     fireEvent.click(overlay, { clientX: 100, clientY: 140 })
 
@@ -377,6 +386,8 @@ describe('StockChart', () => {
         style: { color: '#3b82f6', lineWidth: 3, lineStyle: 'solid' },
       })
     )
+    // 繪製完成切回游標後自動收合樣式設定
+    expect(screen.queryByRole('group', { name: '畫線粗細' })).not.toBeInTheDocument()
   })
 
   it('displays 🔍 搜尋標的 badge when matchLevel is search and renders top header AddToWatchlistMenu when authenticated', () => {
