@@ -397,4 +397,34 @@ describe('StockList (Sidebar + Chart Workspace)', () => {
     expect(screen.getByRole('heading', { name: 'NVIDIA Corporation' })).toBeInTheDocument()
     expect(screen.getAllByText('🌊 慣性改變').length).toBeGreaterThan(0)
   })
+
+  it('hides interval selector in pip mode, ignores 1/2/3 shortcuts in pip mode, and removes multi-timeframe mode', () => {
+    vi.mocked(queries.useScreeningResult).mockReturnValue({
+      data: mockScreeningResults,
+      isLoading: false,
+      isError: false,
+      error: null,
+      isSuccess: true,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any)
+
+    render(<StockList date="2026-04-17" />)
+
+    expect(screen.queryByRole('button', { name: '三時框並排' })).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'K線時框切換' })).toBeInTheDocument()
+
+    // 切換至子母模式後應隱藏時框切換按鈕群，且按鍵 1 不會切換回單圖模式
+    fireEvent.click(screen.getByRole('button', { name: '子母模式' }))
+    expect(screen.queryByRole('group', { name: 'K線時框切換' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('pip-sub-chart')).toBeInTheDocument()
+
+    fireEvent.keyDown(window, { key: '1' })
+    expect(screen.queryByRole('group', { name: 'K線時框切換' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('pip-sub-chart')).toBeInTheDocument()
+
+    // 切回單圖模式後應重新顯示時框切換按鈕群（維持原本日K）
+    fireEvent.click(screen.getByRole('button', { name: '單圖模式' }))
+    expect(screen.getByRole('group', { name: 'K線時框切換' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /日K/ }).className).toContain('text-blue-600')
+  })
 })

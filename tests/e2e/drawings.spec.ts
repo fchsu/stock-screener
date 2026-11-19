@@ -168,6 +168,7 @@ test.describe('K-Line Chart Drawings (Horizontal Line & Path) End-to-End Flow', 
     await dailyOverlay.click({ position: { x: 250, y: 180 } })
 
     await expect(page.getByTestId('drawing-line-db-drawing-1')).toBeAttached()
+    await expect(page.getByTestId('drawing-line-db-drawing-1')).toHaveAttribute('stroke-width', '3')
     await expect(page.getByTestId('drawing-group-db-drawing-1')).toBeVisible()
     await expect(toolbar).toContainText('1/50')
 

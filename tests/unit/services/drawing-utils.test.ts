@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  DEFAULT_DRAWING_STYLE,
   MAX_DRAWINGS_PER_SYMBOL,
   MAX_PATH_POINTS,
   getIntervalStepSeconds,
@@ -24,6 +25,14 @@ const sampleDailyBars: OHLCVBar[] = [
 ]
 
 describe('drawing-utils', () => {
+  it('uses 3px as the default drawing lineWidth', () => {
+    expect(DEFAULT_DRAWING_STYLE).toEqual({
+      color: '#3b82f6',
+      lineWidth: 3,
+      lineStyle: 'solid',
+    })
+  })
+
   it('enforces 50 drawings quota and validates horizontal (1 point) vs path (2..50 points)', () => {
     expect(MAX_DRAWINGS_PER_SYMBOL).toBe(50)
     expect(MAX_PATH_POINTS).toBe(50)

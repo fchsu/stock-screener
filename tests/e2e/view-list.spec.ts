@@ -55,6 +55,13 @@ test.describe('US1: View Daily Screening Results (Sidebar + K-Line Chart)', () =
     await expect(chartSection.getByRole('button', { name: /60K/ })).toBeVisible()
     await expect(chartSection.getByRole('button', { name: /日K/ })).toBeVisible()
     await expect(chartSection.getByRole('button', { name: /週K/ })).toBeVisible()
+    await expect(chartSection.getByRole('button', { name: '三時框並排' })).toHaveCount(0)
+
+    // 切換至子母模式後應隱藏時框切換按鈕，切回單圖模式後重新顯示
+    await chartSection.getByRole('button', { name: '子母模式' }).click()
+    await expect(chartSection.getByRole('group', { name: 'K線時框切換' })).toHaveCount(0)
+    await chartSection.getByRole('button', { name: '單圖模式' }).click()
+    await expect(chartSection.getByRole('group', { name: 'K線時框切換' })).toBeVisible()
 
     const tsmcLink = chartSection.getByRole('link', { name: /在 TradingView 開啟/i })
     await expect(tsmcLink).toHaveAttribute(

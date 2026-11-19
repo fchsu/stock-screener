@@ -117,20 +117,19 @@ export default function StockList({
         return
       }
 
-      if (e.key === '1') {
-        setActiveInterval('60m')
-        if (viewMode === 'multi') setViewMode('single')
-        return
-      }
-      if (e.key === '2') {
-        setActiveInterval('1d')
-        if (viewMode === 'multi') setViewMode('single')
-        return
-      }
-      if (e.key === '3') {
-        setActiveInterval('1wk')
-        if (viewMode === 'multi') setViewMode('single')
-        return
+      if (viewMode === 'single') {
+        if (e.key === '1') {
+          setActiveInterval('60m')
+          return
+        }
+        if (e.key === '2') {
+          setActiveInterval('1d')
+          return
+        }
+        if (e.key === '3') {
+          setActiveInterval('1wk')
+          return
+        }
       }
 
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -508,10 +507,7 @@ export default function StockList({
           <StockChart
             stock={selectedStock}
             activeInterval={activeInterval}
-            onSelectInterval={(interval) => {
-              setActiveInterval(interval)
-              if (viewMode === 'multi') setViewMode('single')
-            }}
+            onSelectInterval={setActiveInterval}
             viewMode={viewMode}
             onChangeViewMode={setViewMode}
             user={user}

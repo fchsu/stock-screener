@@ -140,6 +140,14 @@ describe('StockChart', () => {
 
     expect(screen.getByTestId('ohlcv-legend')).toHaveTextContent('開 500')
     expect(screen.getByTestId('ohlcv-legend')).toHaveTextContent('10,000 張')
+
+    // 單圖模式應顯示時框切換按鈕，且不應出現已移除的三時框並排按鈕
+    const intervalGroup = screen.getByRole('group', { name: 'K線時框切換' })
+    expect(intervalGroup).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /60K/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: /日K/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: /週K/ })).toBeVisible()
+    expect(screen.queryByRole('button', { name: '三時框並排' })).not.toBeInTheDocument()
   })
 
   it('should render Picture-in-Picture (子母模式) with 30% width overlay and swap 日K/週K', () => {
@@ -173,6 +181,11 @@ describe('StockChart', () => {
     expect(screen.getByText('子圖：週K')).toBeInTheDocument()
     expect(screen.getByTestId('chart-canvas-1d')).toBeInTheDocument()
     expect(screen.getByTestId('chart-canvas-1wk')).toBeInTheDocument()
+
+    // 子母模式應隱藏時框切換按鈕群，且不應出現三時框並排選項
+    expect(screen.queryByRole('group', { name: 'K線時框切換' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /60K/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '三時框並排' })).not.toBeInTheDocument()
 
     // 點擊「切換日/週線」按鈕後，子圖應變為日K，主圖變為週K
     const swapBtn = screen.getByRole('button', { name: /切換日\/週線/ })
@@ -350,6 +363,7 @@ describe('StockChart', () => {
     )
 
     expect(screen.getByTestId('chart-drawing-toolbar')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '線寬 3px' }).className).toContain('text-blue-600')
     expect(screen.getByTestId('drawing-line-d-existing-1')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /水平線/ }))
@@ -360,6 +374,7 @@ describe('StockChart', () => {
       expect.objectContaining({
         toolType: 'horizontal',
         points: [{ time: 1700086400, price: 508 }],
+        style: { color: '#3b82f6', lineWidth: 3, lineStyle: 'solid' },
       })
     )
   })

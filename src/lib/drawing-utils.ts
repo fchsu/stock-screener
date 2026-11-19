@@ -13,7 +13,7 @@ export const DRAWING_COLORS = ['#3b82f6', '#ef4444', '#22c55e', '#f59e0b', '#a85
 
 export const DEFAULT_DRAWING_STYLE: DrawingStyle = {
   color: '#3b82f6',
-  lineWidth: 2,
+  lineWidth: 3,
   lineStyle: 'solid',
 }
 

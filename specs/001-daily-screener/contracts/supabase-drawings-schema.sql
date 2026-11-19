@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS chart_drawings (
             OR (tool_type = 'path' AND jsonb_array_length(points) BETWEEN 2 AND 50)
         )
     ),
-    style JSONB NOT NULL DEFAULT '{"color":"#3b82f6","lineWidth":2,"lineStyle":"solid"}'::jsonb,
+    style JSONB NOT NULL DEFAULT '{"color":"#3b82f6","lineWidth":3,"lineStyle":"solid"}'::jsonb,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );

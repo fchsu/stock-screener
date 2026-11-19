@@ -35,7 +35,7 @@ import type {
   WatchlistWithDetails,
 } from '@/lib/types'
 
-export type ChartViewMode = 'single' | 'pip' | 'multi'
+export type ChartViewMode = 'single' | 'pip'
 
 interface PaneCrosshairHandle {
   setSyncedCrosshair: (
@@ -137,7 +137,6 @@ const INTERVAL_OPTIONS: Array<{ value: ChartInterval; label: string; shortcut: s
 const VIEW_MODE_OPTIONS: Array<{ value: ChartViewMode; label: string }> = [
   { value: 'single', label: '單圖模式' },
   { value: 'pip', label: '子母模式' },
-  { value: 'multi', label: '三時框並排' },
 ]
 
 export function getTradingViewUrl(stock: StockAsset): string {
@@ -542,7 +541,7 @@ function CandlestickPane({
       )}
 
       <div className="relative min-h-0 w-full flex-1">
-        {/* 左上方 OHLCV 即時行情資訊列（主圖與多框顯示） */}
+        {/* 左上方 OHLCV 即時行情資訊列（主圖顯示） */}
         {!compact && legendData && (
           <div
             data-testid="ohlcv-legend"
@@ -865,33 +864,35 @@ export default function StockChart({
             </button>
           )}
 
-          {/* 時框切換按鈕群 */}
-          <div
-            className="inline-flex rounded-lg border border-gray-200 bg-gray-100 p-0.5 dark:border-gray-800 dark:bg-gray-900"
-            role="group"
-            aria-label="K線時框切換"
-          >
-            {INTERVAL_OPTIONS.map((opt) => {
-              const isSelected = viewMode === 'single' && activeInterval === opt.value
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => onSelectInterval(opt.value)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                    isSelected
-                      ? 'bg-white text-blue-600 shadow-xs dark:bg-gray-800 dark:text-blue-400'
-                      : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
-                  }`}
-                >
-                  {opt.label}
-                  <span className="ml-1 text-[10px] opacity-60">[{opt.shortcut}]</span>
-                </button>
-              )
-            })}
-          </div>
+          {/* 時框切換按鈕群（子母模式時隱藏） */}
+          {viewMode === 'single' && (
+            <div
+              className="inline-flex rounded-lg border border-gray-200 bg-gray-100 p-0.5 dark:border-gray-800 dark:bg-gray-900"
+              role="group"
+              aria-label="K線時框切換"
+            >
+              {INTERVAL_OPTIONS.map((opt) => {
+                const isSelected = activeInterval === opt.value
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => onSelectInterval(opt.value)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                      isSelected
+                        ? 'bg-white text-blue-600 shadow-xs dark:bg-gray-800 dark:text-blue-400'
+                        : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                    }`}
+                  >
+                    {opt.label}
+                    <span className="ml-1 text-[10px] opacity-60">[{opt.shortcut}]</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
-          {/* 檢視模式切換群組：單圖模式 / 子母模式 / 三時框並排 */}
+          {/* 檢視模式切換群組：單圖模式 / 子母模式 */}
           <div
             className="inline-flex rounded-lg border border-gray-200 bg-gray-100 p-0.5 dark:border-gray-800 dark:bg-gray-900"
             role="group"
@@ -987,56 +988,6 @@ export default function StockChart({
               onUpdateDrawingPoints={handleUpdateDrawingPoints}
             />
           </div>
-        </div>
-      )}
-
-      {viewMode === 'multi' && (
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 xl:grid-cols-3">
-          <CandlestickPane
-            symbol={stock.symbol}
-            market={stock.market}
-            interval="1wk"
-            title="週K（位置與長下影線）"
-            viewportRef={viewportRef}
-            interactiveDrawings={Boolean(user)}
-            drawings={drawings}
-            activeTool={activeTool}
-            currentStyle={defaultStyle}
-            selectedDrawingId={selectedDrawingId}
-            onSelectDrawing={setSelectedDrawingId}
-            onCreateDrawing={handleCreateDrawing}
-            onUpdateDrawingPoints={handleUpdateDrawingPoints}
-          />
-          <CandlestickPane
-            symbol={stock.symbol}
-            market={stock.market}
-            interval="1d"
-            title="日K（破底翻型態）"
-            viewportRef={viewportRef}
-            interactiveDrawings={Boolean(user)}
-            drawings={drawings}
-            activeTool={activeTool}
-            currentStyle={defaultStyle}
-            selectedDrawingId={selectedDrawingId}
-            onSelectDrawing={setSelectedDrawingId}
-            onCreateDrawing={handleCreateDrawing}
-            onUpdateDrawingPoints={handleUpdateDrawingPoints}
-          />
-          <CandlestickPane
-            symbol={stock.symbol}
-            market={stock.market}
-            interval="60m"
-            title="60K（短線轉折結構）"
-            viewportRef={viewportRef}
-            interactiveDrawings={Boolean(user)}
-            drawings={drawings}
-            activeTool={activeTool}
-            currentStyle={defaultStyle}
-            selectedDrawingId={selectedDrawingId}
-            onSelectDrawing={setSelectedDrawingId}
-            onCreateDrawing={handleCreateDrawing}
-            onUpdateDrawingPoints={handleUpdateDrawingPoints}
-          />
         </div>
       )}
     </div>
