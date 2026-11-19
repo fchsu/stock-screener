@@ -44,5 +44,8 @@
 - **測試與驗證（TDD）**：
   - 新增或修改功能時，需同步更新或撰寫對應的單元測試（`tests/unit/`，使用 Vitest + Testing Library + MSW）與端對端測試（`tests/e2e/`，使用 Playwright）。
   - 完成修改前必須確認 `pnpm test` 與 `pnpm lint` 通過。
+- **資料庫遷移規範（Supabase Migrations）**：
+  - 資料庫 schema 異動一律於 `supabase/migrations/` 新增遞增式、冪等的時間戳 `.sql` 檔（禁止回頭修改已執行過的舊檔），新表須同步啟用 RLS 與 Policy，並更新 `src/lib/database.types.ts`。
+  - **破壞性變更（Expand-and-Contract）**：由於推至 `main` 時 GitHub Actions 自動 migration 與 Vercel 佈署會平行觸發，若要刪除欄位、更改欄位名稱或執行不相容變更，**必須拆成兩次 push**：第一次僅做向後相容的新增／過渡修改並讓前端切換至新結構；待 Vercel 新版穩定上線後，第二次 push 再執行 `DROP COLUMN` 等清理作業。
 - **資訊安全**：
   - `SUPABASE_SERVICE_ROLE_KEY` 僅限後端自動化腳本使用，嚴禁暴露於前端或 `NEXT_PUBLIC_*` 環境變數中；Supabase 必須維持啟用 RLS（Row-Level Security）。
