@@ -251,3 +251,32 @@ def test_get_sp1500_symbols_all_fail(mock_get):
     symbols = get_sp1500_symbols()
     assert symbols == []
 
+
+def test_configure_yfinance_cache_without_tz_cache_dummy(monkeypatch, tmp_path):
+    """新版 yfinance 移除私有類別 _TzCacheDummy 後，快取設定仍應正常執行且不觸發 SQLite 寫入鎖定。"""
+    import concurrent.futures
+    import importlib
+    import yfinance.cache as yf_cache
+    import automation.screener as screener_module
+
+    # 模擬新版 yfinance 已移除 _TzCacheDummy，並重置單例快取實例
+    monkeypatch.delattr(yf_cache, "_TzCacheDummy", raising=False)
+    monkeypatch.setattr(yf_cache._TzCacheManager, "_tz_cache", None)
+    monkeypatch.setattr(yf_cache._TzDBManager, "_cache_dir", yf_cache._TzDBManager._cache_dir)
+    monkeypatch.setattr("tempfile.gettempdir", lambda: str(tmp_path))
+
+    importlib.reload(screener_module)
+
+    tz_cache = yf_cache.get_tz_cache()
+    assert tz_cache.dummy is True
+
+    # 多執行緒併發讀寫不應拋出 OperationalError: database is locked，也不應建立 SQLite 檔
+    def worker(idx):
+        assert tz_cache.lookup(f"TKR{idx}") is None
+        tz_cache.store(f"TKR{idx}", "America/New_York")
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as executor:
+        list(executor.map(worker, range(100)))
+
+    assert not (tmp_path / "py-yfinance" / "tkr-tz.db").exists()
+

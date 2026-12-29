@@ -13,11 +13,20 @@ from automation.logic import evaluate_trend_reversal_criteria
 import tempfile
 import yfinance.cache as yf_cache
 
-# 避免多執行緒下載時 SQLite 鎖定 (database is locked) 同時避免傳入 None 導致 os.stat TypeError
-cache_dir = os.path.join(tempfile.gettempdir(), 'py-yfinance')
-os.makedirs(cache_dir, exist_ok=True)
-yf.set_tz_cache_location(cache_dir)
-yf_cache._TzCacheManager._tz_cache = yf_cache._TzCacheDummy()
+
+def configure_yfinance_cache():
+    """設定可寫入暫存目錄並停用 SQLite 時區快取，避免多執行緒下載觸發 database is locked。"""
+    cache_dir = os.path.join(tempfile.gettempdir(), 'py-yfinance')
+    os.makedirs(cache_dir, exist_ok=True)
+    yf.set_tz_cache_location(cache_dir)
+
+    # 新版 yfinance 移除私有類別 _TzCacheDummy，改直接開啟時區快取實例的 dummy 模式
+    tz_cache = yf_cache.get_tz_cache()
+    if hasattr(tz_cache, 'dummy'):
+        tz_cache.dummy = True
+
+
+configure_yfinance_cache()
 
 load_dotenv()
 
